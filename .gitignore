@@ -1,0 +1,24 @@
+# --- age / SOPS private material: never in Git ---
+keys.txt
+*.agekey
+cle-secours*.age
+
+# --- Decrypted or plaintext outputs ---
+*.dec
+*.dec.*
+*.decrypted
+*.plain
+
+# --- Router backups: plaintext AND encrypted ones stay outside the repo ---
+*.tar.gz
+*.tar.gz.age
+
+# --- Local environment files (SOPS files are named *.sops.env, not ignored) ---
+.env
+.env.local
+
+# --- OS / editors ---
+.DS_Store
+.idea/
+.vscode/
+*.swp

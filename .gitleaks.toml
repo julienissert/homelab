@@ -1,0 +1,21 @@
+title = "homelab"
+
+# Keep all built-in gitleaks rules, add the ones below.
+[extend]
+useDefault = true
+
+# Post-quantum age private keys (the built-in rule only knows classic X25519 keys).
+[[rules]]
+id = "age-secret-key-pq"
+description = "age post-quantum private key"
+regex = '''AGE-SECRET-KEY-PQ-1[0-9A-Z]{40,}'''
+keywords = ["age-secret-key-pq"]
+
+# MAC addresses identify physical devices (and Wi-Fi networks via WiGLE).
+[[rules]]
+id = "mac-address"
+description = "MAC address"
+regex = '''(?i)\b(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}\b'''
+[[rules.allowlists]]
+description = "Documentation placeholders"
+regexes = ['''(?i)\b(?:00[:-]){5}00\b''', '''(?i)\b(?:ff[:-]){5}ff\b''']

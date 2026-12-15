@@ -1,0 +1,14 @@
+version = 1
+
+# Default: everything is code under PolyForm Noncommercial.
+[[annotations]]
+path = "**"
+SPDX-FileCopyrightText = "2026 github/julienissert"
+SPDX-License-Identifier = "PolyForm-Noncommercial-1.0.0"
+
+# Documentation, decision records and prose: CC BY-NC-SA 4.0.
+# Listed last so it wins over the default for these paths.
+[[annotations]]
+path = ["docs/**", "**/*.md"]
+SPDX-FileCopyrightText = "2026 github/julienissert"
+SPDX-License-Identifier = "CC-BY-NC-SA-4.0"

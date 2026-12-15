@@ -1,0 +1,9 @@
+# Show SOPS files decrypted in `git diff` (needs, once per clone:
+#   git config diff.sopsdiffer.textconv "sops decrypt")
+*.sops.env  diff=sopsdiffer
+*.sops.yaml diff=sopsdiffer
+*.sops.yml  diff=sopsdiffer
+*.sops.json diff=sopsdiffer
+
+# Shell scripts run on Linux routers and servers: always LF
+*.sh text eol=lf

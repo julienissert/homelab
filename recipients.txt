@@ -1,0 +1,6 @@
+# age recipients for files encrypted outside SOPS (router backups):
+#   age -R recipients.txt -o backup.tar.gz.age backup.tar.gz
+# daily
+AGE_DAILY_PUBLIC_KEY
+# rescue
+AGE_RESCUE_PUBLIC_KEY
