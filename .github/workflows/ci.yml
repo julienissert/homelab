@@ -1,0 +1,93 @@
+# Safety net for the local hooks, which `git commit --no-verify` or a clone
+# without `pre-commit install` would skip.
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GITLEAKS_VERSION: 8.30.1
+  # From gitleaks_8.30.1_checksums.txt (linux_x64).
+  GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+  PRE_COMMIT_VERSION: 4.7.0
+
+jobs:
+  gitleaks:
+    name: gitleaks (full history)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install gitleaks (checksum verified)
+        run: |
+          tarball="$RUNNER_TEMP/gitleaks.tar.gz"
+          curl -fsSL -o "$tarball" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  ${tarball}" | sha256sum -c -
+          tar -xzf "$tarball" -C "$RUNNER_TEMP" gitleaks
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+
+      - name: Scan every commit
+        run: gitleaks git . --redact --no-banner --verbose
+
+  pre-commit:
+    name: pre-commit (all files)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Install pre-commit
+        run: python -m pip install "pre-commit==${PRE_COMMIT_VERSION}"
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ runner.os }}-${{ hashFiles('.pre-commit-config.yaml') }}
+
+      # Repository secret FORBIDDEN_PATTERNS = content of interdits.txt.
+      # Without it, the personal-identifier hook is skipped with a warning.
+      # The gitleaks hook only reads staged changes: the job above covers it.
+      - name: Load forbidden patterns
+        env:
+          FORBIDDEN_PATTERNS: ${{ secrets.FORBIDDEN_PATTERNS }}
+        run: |
+          if [ -z "$FORBIDDEN_PATTERNS" ]; then
+            echo "::warning::Secret FORBIDDEN_PATTERNS not set: personal-identifier check skipped."
+            echo "SKIP=gitleaks,forbidden-patterns" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          list="$RUNNER_TEMP/forbidden.txt"
+          printf '%s\n' "$FORBIDDEN_PATTERNS" > "$list"
+          while IFS= read -r line; do
+            case "$line" in '' | \#*) continue ;; esac
+            case "$line" in *[![:space:]]*) ;; *) continue ;; esac
+            echo "::add-mask::$line"
+          done < "$list"
+          {
+            echo "HOMELAB_FORBIDDEN=$list"
+            echo "HOMELAB_FORBIDDEN_REDACT=1"
+            echo "SKIP=gitleaks"
+          } >> "$GITHUB_ENV"
+
+      - name: Run hooks
+        run: pre-commit run --all-files --show-diff-on-failure

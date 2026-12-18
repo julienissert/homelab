@@ -24,8 +24,15 @@ while IFS= read -r pattern || [ -n "$pattern" ]; do
     *) continue ;;
   esac
   count=$((count + 1))
-  # -I skips binary files, -i ignores case, -F literal string, -n line numbers.
-  if grep -nIiF -e "$pattern" -- "$@"; then
+  # -H file name, -n line number, -I skip binary, -i ignore case, -F literal.
+  if [ "${HOMELAB_FORBIDDEN_REDACT:-0}" = 1 ]; then
+    # CI logs: print file:line only, never the matched text.
+    hits=$(grep -HnIiF -e "$pattern" -- "$@" | cut -d: -f1,2)
+  else
+    hits=$(grep -HnIiF -e "$pattern" -- "$@") || true
+  fi
+  if [ -n "$hits" ]; then
+    printf '%s\n' "$hits"
     found=1
   fi
 done < "$list"

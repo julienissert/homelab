@@ -1,4 +1,4 @@
-# NNNN. Title in the imperative ("Run DNS on the router")
+# NNNN. Title
 
 - Status: Proposed | Accepted | Superseded by NNNN
 - Date: YYYY-MM-DD

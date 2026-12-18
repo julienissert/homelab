@@ -4,19 +4,22 @@ A small, quiet, low-power homelab built in a shared flat: a firewalled "bubble"
 network behind a router I am not allowed to touch, self-hosted services,
 observability, and a lab to learn infrastructure as code and Kubernetes.
 
-Built step by step; each step gets a tag, decision records and a write-up.
+Built step by step and in public; each step gets a journal, decision
+records, a tag and a write-up.
 
 ## Constraints
 
 - Shared flat: no changes to the flat's network, no cable to the ISP box (yet).
 - Small space, low noise, low power, second-hand hardware first.
 - One machine, one role: DNS does not live on the application server.
+- Public repository: no secret in clear, no personal identifier
+  ([ADR 0006](docs/adr/0006-make-the-repository-public-on-github.md)).
 
 ## Roadmap
 
 | Step | Scope | Status |
 |---|---|---|
-| 1 | Router / firewall "bubble" (OpenWrt, AdGuard Home, Tailscale) | Planned |
+| 1 | Router / firewall "bubble" (OpenWrt, AdGuard Home, Tailscale) | Design |
 | 2 | Control tower: monitoring, logs, alerting, SLOs | Planned |
 | 3 | Application server: Debian, Docker Compose, Ansible, Caddy | Planned |
 | 4 | Safety net: UPS, 3-2-1 backups, restore drills, postmortems | Planned |
@@ -26,30 +29,40 @@ Built step by step; each step gets a tag, decision records and a write-up.
 | 8 | Energy and sensors (Home Assistant, ESPHome) | Planned |
 | 9 | Local AI | Planned |
 
+Status: Planned → Design (decisions written) → In progress → Done (tagged).
+
+## Documentation
+
+- [Journal](docs/journal/): what was done at each step, as it happened.
+- [Decision records](docs/adr/README.md): why things are built this way.
+- [Runbooks](docs/runbooks/README.md): how to install, back up and restore.
+- [Postmortems](docs/postmortems/README.md): what broke and what changed.
+- [Changelog](CHANGELOG.md): what changed, step by step.
+
 ## Layout
 
 | Path | Content |
 |---|---|
+| `docs/journal/` | One log per setup and step (`repo/`, `router/`, ...) |
 | `docs/adr/` | Architecture decision records |
 | `docs/runbooks/` | Step-by-step operational procedures |
 | `docs/postmortems/` | Real incidents and what changed afterwards |
-| `network/openwrt/` | Router configuration scripts and sanitized exports |
 | `secrets/` | SOPS-encrypted files only |
 | `scripts/` | Helper scripts and Git hooks |
+| `.github/` | CI (gitleaks on full history, pre-commit) and Dependabot |
 
-## Secrets
+## Secrets and privacy
 
 Secrets are encrypted with [SOPS](https://github.com/getsops/sops) and
 post-quantum [age](https://age-encryption.org) keys (`.sops.yaml`). Only
 values are encrypted; key names stay readable. Two keys can decrypt: a daily
 key and an offline rescue key.
 
-One-time setup per clone:
+Personal identifiers (Wi-Fi names, MAC addresses, public IP, serial
+numbers) are blocked on every commit by a hook, from a list kept outside
+the repository, and again in CI.
 
-```sh
-pre-commit install
-git config diff.sopsdiffer.textconv "sops decrypt"
-```
+Setting up a clone: [runbook](docs/runbooks/set-up-a-new-clone.md).
 
 ## Licenses
 
